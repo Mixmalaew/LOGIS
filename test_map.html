@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ทดสอบแผนที่ - Package Tracking</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+        }
+        #map {
+            width: 100%;
+            height: 700px;
+            border: 3px solid #2563eb;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            background: #e3e3e3;
+        }
+        .info {
+            background: white;
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .legend {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+        }
+        .legend-color {
+            width: 25px;
+            height: 25px;
+            border-radius: 50%;
+            border: 3px solid white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗺️ ระบบติดตามพัสดุ - แผนที่ทดสอบ</h1>
+        <div id="map"></div>
+        
+        <div class="info">
+            <h2>ข้อมูลพัสดุ</h2>
+            <p id="status">กำลังโหลดข้อมูล...</p>
+            <p id="data-count">จำนวนพัสดุ: -</p>
+            
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #ef4444;"></div>
+                    <span>🚚 กำลังขนส่ง</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #10b981;"></div>
+                    <span>✅ ถึงแล้ว</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #f59e0b;"></div>
+                    <span>⏳ รออนุมัติ</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let map;
+        let markers = [];
+        let trackingData = [];
+
+        // Sample data
+        const sampleData = [
+            {Tracking_Number: 'PKG001', ผู้รับ: 'นางสาว ดวงใจ อุยยุงค์', สถานะปัจจุบัน: 'กำลังขนส่ง', Latitude: '13.7563', Longitude: '100.5018', ระยะทางเหลือ_km: '85'},
+            {Tracking_Number: 'PKG002', ผู้รับ: 'นาย สมชาย ด้วงดิน', สถานะปัจจุบัน: 'กำลังขนส่ง', Latitude: '13.7245', Longitude: '100.5234', ระยะทางเหลือ_km: '120'},
+            {Tracking_Number: 'PKG003', ผู้รับ: 'นาย วิชัย สมศรี', สถานะปัจจุบัน: 'ถึงแล้ว', Latitude: '13.6500', Longitude: '100.5400', ระยะทางเหลือ_km: '0'},
+            {Tracking_Number: 'PKG004', ผู้รับ: 'นางสาว นภัสสร บุญเดช', สถานะปัจจุบัน: 'กำลังขนส่ง', Latitude: '13.8234', Longitude: '100.4567', ระยะทางเหลือ_km: '95'},
+            {Tracking_Number: 'PKG005', ผู้รับ: 'นาย จิรายุ วิศวนาถ', สถานะปัจจุบัน: 'รออนุมัติผู้รับ', Latitude: '13.9123', Longitude: '100.6789', ระยะทางเหลือ_km: '150'},
+        ];
+
+        function initMap() {
+            console.log('🗺️ Initializing map...');
+            
+            // Create map
+            map = L.map('map').setView([13.7563, 100.5018], 8);
+            
+            // Add tile layer
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+
+            console.log('✅ Map created successfully');
+            
+            // Add markers
+            addMarkers();
+        }
+
+        function addMarkers() {
+            console.log('📍 Adding', trackingData.length, 'markers...');
+            
+            // Clear old markers
+            markers.forEach(m => map.removeLayer(m));
+            markers = [];
+
+            trackingData.forEach((pkg, index) => {
+                const lat = parseFloat(pkg.Latitude);
+                const lon = parseFloat(pkg.Longitude);
+                
+                console.log(`  Marker ${index + 1}: ${pkg.Tracking_Number} at ${lat}, ${lon}`);
+                
+                let color = '#ef4444';
+                if (pkg.สถานะปัจจุบัน === 'ถึงแล้ว') color = '#10b981';
+                if (pkg.สถานะปัจจุบัน === 'รออนุมัติผู้รับ') color = '#f59e0b';
+
+                const marker = L.circleMarker([lat, lon], {
+                    radius: 12,
+                    fillColor: color,
+                    color: '#fff',
+                    weight: 3,
+                    opacity: 1,
+                    fillOpacity: 0.85
+                }).addTo(map);
+
+                marker.bindPopup(`
+                    <div style="font-family: Arial; padding: 8px;">
+                        <strong>${pkg.Tracking_Number}</strong><br>
+                        👤 ผู้รับ: ${pkg.ผู้รับ}<br>
+                        📍 สถานะ: ${pkg.สถานะปัจจุบัน}<br>
+                        📏 ระยะเหลือ: ${pkg.ระยะทางเหลือ_km} km
+                    </div>
+                `);
+
+                markers.push(marker);
+            });
+
+            console.log('✅ All markers added');
+            map.invalidateSize();
+        }
+
+        // Initialize on load
+        window.addEventListener('load', function() {
+            console.log('🪟 Page loaded');
+            
+            // Use sample data
+            trackingData = sampleData;
+            
+            document.getElementById('status').textContent = '✅ ข้อมูลโหลดสำเร็จ';
+            document.getElementById('data-count').textContent = 'จำนวนพัสดุ: ' + trackingData.length;
+            
+            // Init map
+            setTimeout(() => {
+                initMap();
+            }, 500);
+        });
+
+        console.log('📜 Script loaded');
+    </script>
+</body>
+</html>

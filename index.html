@@ -778,6 +778,127 @@
             to { transform: rotate(360deg); }
         }
 
+        /* Tracking Dashboard Styles */
+        #trackingSection {
+            background: var(--bg);
+        }
+
+        .tracking-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-box {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 4px 15px var(--shadow);
+            border-left: 5px solid var(--primary);
+            transition: all 0.3s;
+        }
+
+        .stat-box:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 25px var(--shadow);
+        }
+
+        .stat-number {
+            font-size: 3rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin: 1rem 0;
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            color: #666;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        #trackingMap {
+            width: 100% !important;
+            height: 600px !important;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px var(--shadow);
+            margin: 2rem 0;
+            background: #f0f0f0;
+            position: relative;
+            z-index: 10;
+        }
+
+        .leaflet-container {
+            background: #e3e3e3;
+            font-family: 'Arial', sans-serif;
+        }
+
+        .tracking-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 2rem;
+            background: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px var(--shadow);
+        }
+
+        .tracking-table thead {
+            background: var(--primary);
+            color: white;
+        }
+
+        .tracking-table th,
+        .tracking-table td {
+            padding: 1.2rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tracking-table tbody tr:hover {
+            background: var(--bg);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+        }
+
+        .status-badge.status-กำลังขนส่ง {
+            background: #fed7aa;
+            color: #7c2d12;
+        }
+
+        .status-badge.status-ถึงแล้ว {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-badge.status-รออนุมัติผู้รับ {
+            background: #fecaca;
+            color: #7f1d1d;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .dashboard-card {
+            background: var(--card-bg);
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px var(--shadow);
+        }
+
         /* Responsive */
         @media (max-width: 768px) {
             .nav-links {
@@ -880,6 +1001,7 @@
                 <a href="#" onclick="showPage('innovations')">นวัตกรรม</a>
                 <a href="#" onclick="showPage('cases')">กรณีศึกษา</a>
                 <a href="#" onclick="showPage('simulation')">ทดลอง AI</a>
+                <a href="#" onclick="showPage('tracking')">📦 ติดตามพัสดุ</a>
                 <a href="#" onclick="showPage('references')">อ้างอิง</a>
             </div>
 
@@ -1476,6 +1598,78 @@
         </div>
     </div>
 
+    <!-- TRACKING SYSTEM PAGE -->
+    <div id="tracking" class="page">
+        <div class="container">
+            <h2 style="text-align: center; margin-bottom: 3rem;">📦 ระบบติดตามพัสดุแบบเรียลไทม์</h2>
+            
+            <div class="tracking-stats">
+                <div class="stat-box">
+                    <div class="stat-label">🎁 พัสดุทั้งหมด</div>
+                    <div class="stat-number" id="totalPackages">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">📍 กำลังขนส่ง</div>
+                    <div class="stat-number" id="inTransitPackages">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">✅ ถึงแล้ว</div>
+                    <div class="stat-number" id="deliveredPackages">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">⏳ รอตรวจสอบ</div>
+                    <div class="stat-number" id="pendingPackages">0</div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-bottom: 2rem;">
+                <h3 style="margin-bottom: 1rem;">🗺️ แผนที่ติดตามพัสดุ (ประเทศไทย)</h3>
+                <p style="color: #666; margin-bottom: 1rem;">
+                    คลิกที่จุดเพื่อดูรายละเอียดพัสดุ (สีแดง=กำลังขนส่ง, สีเขียว=ถึงแล้ว, สีส้ม=รออนุมัติ)
+                </p>
+                <div id="trackingMap" style="width: 100%; height: 600px; border: 2px solid #e2e8f0; border-radius: 15px; background: #f0f0f0;"></div>
+                <p style="font-size: 0.9rem; color: #999; margin-top: 0.5rem;">
+                    ถ้าแผนที่ว่างเปล่า กรุณา F5 หรือ refresh หน้า เพื่อให้ข้อมูลโหลดใหม่
+                </p>
+            </div>
+
+            <div class="card">
+                <h3 style="margin-bottom: 1rem;">📋 รายละเอียดพัสดุ</h3>
+                <div style="overflow-x: auto;">
+                    <table class="tracking-table">
+                        <thead>
+                            <tr>
+                                <th>เลขติดตาม</th>
+                                <th>ชื่อผู้รับ</th>
+                                <th>สถานะ</th>
+                                <th>ระยะทางเหลือ</th>
+                                <th>ตำแหน่ง (Lat, Lon)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trackingTableBody">
+                            <tr>
+                                <td colspan="5" style="text-align: center; color: #999;">กำลังโหลดข้อมูล...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 3rem; background: linear-gradient(135deg, #dbeafe, #bfdbfe); border-left: 5px solid var(--primary);">
+                <h3 style="margin-bottom: 1rem;">ℹ️ เกี่ยวกับระบบ</h3>
+                <p>
+                    ระบบติดตามพัสดุนี้สาธิตการใช้ Excel เชื่อมต่อกับเว็บไซต์เพื่อแสดงข้อมูลแบบเรียลไทม์
+                    โดยอ่านข้อมูลจากไฟล์ CSV ที่สร้างจาก Excel spreadsheet
+                </p>
+                <p style="margin-top: 1rem;">
+                    <strong>ไฟล์ข้อมูล:</strong> tracking_data.csv<br>
+                    <strong>เทคโนโลยี:</strong> HTML5, JavaScript, Leaflet.js (OpenStreetMap)<br>
+                    <strong>ปรับปรุง:</strong> แบบเรียลไทม์ทุก 30 วินาที
+                </p>
+            </div>
+        </div>
+    </div>
+
     <!-- FOOTER -->
     <footer>
         <div class="footer-content">
@@ -1551,7 +1745,9 @@
             navLinks.forEach(l => l.classList.remove('active'));
             
             document.getElementById(pageId).classList.add('active');
-            event.target.classList.add('active');
+            if(event && event.target) {
+                event.target.classList.add('active');
+            }
             
             setTimeout(() => {
                 document.querySelectorAll('#' + pageId + ' .card').forEach((card, index) => {
@@ -1562,6 +1758,22 @@
             }, 100);
             
             window.scrollTo({top: 0, behavior: 'smooth'});
+            
+            // Initialize map if tracking page
+            if (pageId === 'tracking') {
+                console.log('🔍 Tracking page opened');
+                setTimeout(() => {
+                    const mapContainer = document.getElementById('trackingMap');
+                    if(mapContainer) {
+                        console.log('🗺️ Initializing map now...');
+                        if(map) {
+                            map.remove();
+                            map = null;
+                        }
+                        initMap();
+                    }
+                }, 500);
+            }
             
             if (pageId === 'cases') {
                 setTimeout(createChart, 300);
@@ -1859,6 +2071,249 @@
             link.addEventListener('click', function(e) {
                 e.preventDefault();
             });
+        });
+
+        // Tracking System
+        let trackingData = [];
+        let autoRefreshInterval;
+        
+        async function loadTrackingData() {
+            try {
+                const response = await fetch('tracking_data.csv');
+                const text = await response.text();
+                const lines = text.trim().split('\n');
+                const headers = lines[0].split(',');
+                
+                trackingData = lines.slice(1).map(line => {
+                    const values = line.split(',');
+                    const obj = {};
+                    headers.forEach((header, index) => {
+                        obj[header.trim()] = values[index]?.trim() || '';
+                    });
+                    return obj;
+                });
+                
+                console.log('✅ Data loaded from CSV:', trackingData.length, 'items');
+                updateTrackingDashboard();
+            } catch(e) {
+                console.log('⚠️ CSV not found, using sample data...');
+                // Sample data for demo
+                trackingData = [
+                    {Tracking_Number: 'PKG001', ผู้ส่ง: 'บริษัท ลอจิสติก ไทย', ผู้รับ: 'นางสาว ดวงใจ อุยยุงค์', สถานะปัจจุบัน: 'กำลังขนส่ง', Latitude: '13.7563', Longitude: '100.5018', Timestamp: '2026-01-26 10:30:00', ความเร็ว_kmh: '45', ระยะทางเหลือ_km: '85', Lat_dest: '13.8521', Lon_dest: '100.7896'},
+                    {Tracking_Number: 'PKG002', ผู้ส่ง: 'บริษัท เอลพี เนตเวิร์ก', ผู้รับ: 'นาย สมชาย ด้วงดิน', สถานะปัจจุบัน: 'กำลังขนส่ง', Latitude: '13.7245', Longitude: '100.5234', Timestamp: '2026-01-26 11:15:00', ความเร็ว_kmh: '52', ระยะทางเหลือ_km: '120', Lat_dest: '13.9234', Lon_dest: '100.8567'},
+                    {Tracking_Number: 'PKG003', ผู้ส่ง: 'บริษัท ไทย อินเตอร์ ลอจิ', ผู้รับ: 'นาย วิชัย สมศรี', สถานะปัจจุบัน: 'ถึงแล้ว', Latitude: '13.6500', Longitude: '100.5400', Timestamp: '2026-01-26 09:45:00', ความเร็ว_kmh: '0', ระยะทางเหลือ_km: '0', Lat_dest: '13.6500', Lon_dest: '100.5400'},
+                    {Tracking_Number: 'PKG004', ผู้ส่ง: 'บริษัท คูเรียร์ ไทยแลนด์', ผู้รับ: 'นางสาว นภัสสร บุญเดช', สถานะปัจจุบัน: 'กำลังขนส่ง', Latitude: '13.8234', Longitude: '100.4567', Timestamp: '2026-01-26 12:00:00', ความเร็ว_kmh: '58', ระยะทางเหลือ_km: '95', Lat_dest: '13.9876', Lon_dest: '100.6234'},
+                    {Tracking_Number: 'PKG005', ผู้ส่ง: 'บริษัท ดีเลิฟเวอรี่ พลัส', ผู้รับ: 'นาย จิรายุ วิศวนาถ', สถานะปัจจุบัน: 'รออนุมัติผู้รับ', Latitude: '13.9123', Longitude: '100.6789', Timestamp: '2026-01-26 10:00:00', ความเร็ว_kmh: '35', ระยะทางเหลือ_km: '150', Lat_dest: '14.0234', Lon_dest: '100.8901'},
+                    {Tracking_Number: 'PKG006', ผู้ส่ง: 'บริษัท โลจิส ทีม', ผู้รับ: 'นางสาว ชลิตา พงษ์ศิริ', สถานะปัจจุบัน: 'กำลังขนส่ง', Latitude: '13.6234', Longitude: '100.4123', Timestamp: '2026-01-26 13:30:00', ความเร็ว_kmh: '48', ระยะทางเหลือ_km: '110', Lat_dest: '13.7890', Lon_dest: '100.6234'},
+                    {Tracking_Number: 'PKG007', ผู้ส่ง: 'บริษัท ไทย เอกซ์เพรส', ผู้รับ: 'นาย ประทีป ศรีสวัสดิ์', สถานะปัจจุบัน: 'ถึงแล้ว', Latitude: '13.5678', Longitude: '100.4890', Timestamp: '2026-01-26 08:20:00', ความเร็ว_kmh: '0', ระยะทางเหลือ_km: '0', Lat_dest: '13.5678', Lon_dest: '100.4890'},
+                    {Tracking_Number: 'PKG008', ผู้ส่ง: 'บริษัท ฟ้าก้าวฟ้า', ผู้รับ: 'นาย อนุชา เจริงวนิช', สถานะปัจจุบัน: 'กำลังขนส่ง', Latitude: '13.7890', Longitude: '100.5123', Timestamp: '2026-01-26 11:45:00', ความเร็ว_kmh: '62', ระยะทางเหลือ_km: '75', Lat_dest: '13.8901', Lon_dest: '100.7234'},
+                    {Tracking_Number: 'PKG009', ผู้ส่ง: 'บริษัท เอ-ดี ลอจิสติก', ผู้รับ: 'นางสาว สุชาดา มานะผล', สถานะปัจจุบัน: 'รออนุมัติผู้รับ', Latitude: '13.8567', Longitude: '100.6345', Timestamp: '2026-01-26 12:30:00', ความเร็ว_kmh: '40', ระยะทางเหลือ_km: '200', Lat_dest: '14.1234', Lon_dest: '100.9567'},
+                    {Tracking_Number: 'PKG010', ผู้ส่ง: 'บริษัท บีบี เนตเวิร์ก', ผู้รับ: 'นาย ศรัณยู ปิยะเพ็ชร', สถานะปัจจุบัน: 'กำลังขนส่ง', Latitude: '13.6890', Longitude: '100.5567', Timestamp: '2026-01-26 13:00:00', ความเร็ว_kmh: '55', ระยะทางเหลือ_km: '130', Lat_dest: '13.8234', Lon_dest: '100.7890'},
+                    {Tracking_Number: 'PKG011', ผู้ส่ง: 'บริษัท สิรินธร โลจิสติก', ผู้รับ: 'นาย ชาติชัย สินทวีทรัพย์', สถานะปัจจุบัน: 'ถึงแล้ว', Latitude: '13.5234', Longitude: '100.4567', Timestamp: '2026-01-26 07:30:00', ความเร็ว_kmh: '0', ระยะทางเหลือ_km: '0', Lat_dest: '13.5234', Lon_dest: '100.4567'},
+                    {Tracking_Number: 'PKG012', ผู้ส่ง: 'บริษัท ไทย พีค', ผู้รับ: 'นาง ดีไทย สัตยาปัญญา', สถานะปัจจุบัน: 'กำลังขนส่ง', Latitude: '13.7234', Longitude: '100.4890', Timestamp: '2026-01-26 14:00:00', ความเร็ว_kmh: '50', ระยะทางเหลือ_km: '105', Lat_dest: '13.8567', Lon_dest: '100.6789'},
+                    {Tracking_Number: 'PKG013', ผู้ส่ง: 'บริษัท ซูปเปอร์ ชาร์จ', ผู้รับ: 'นาย ภูมิ วัฒนามณฑ์', สถานะปัจจุบัน: 'รออนุมัติผู้รับ', Latitude: '13.9456', Longitude: '100.7123', Timestamp: '2026-01-26 11:00:00', ความเร็ว_kmh: '38', ระยะทางเหลือ_km: '160', Lat_dest: '14.0890', Lon_dest: '100.8901'},
+                    {Tracking_Number: 'PKG014', ผู้ส่ง: 'บริษัท ทีเอ็ม ลอจิสติก', ผู้รับ: 'นาย ปัญญา ธรรมชาติ', สถานะปัจจุบัน: 'กำลังขนส่ง', Latitude: '13.6567', Longitude: '100.5234', Timestamp: '2026-01-26 10:15:00', ความเร็ว_kmh: '56', ระยะทางเหลือ_km: '88', Lat_dest: '13.7890', Lon_dest: '100.7123'},
+                    {Tracking_Number: 'PKG015', ผู้ส่ง: 'บริษัท นิวเวฟ แอกเรส', ผู้รับ: 'นาง ศศิธรา ไทยยศ', สถานะปัจจุบัน: 'ถึงแล้ว', Latitude: '13.5890', Longitude: '100.5012', Timestamp: '2026-01-26 06:45:00', ความเร็ว_kmh: '0', ระยะทางเหลือ_km: '0', Lat_dest: '13.5890', Lon_dest: '100.5012'}
+                ];
+                console.log('✅ Fallback data loaded:', trackingData.length, 'items');
+                updateTrackingDashboard();
+            }
+        }
+
+        function updateTrackingDashboard() {
+            // Update stats
+            const total = trackingData.length;
+            const inTransit = trackingData.filter(p => p.สถานะปัจจุบัน === 'กำลังขนส่ง').length;
+            const delivered = trackingData.filter(p => p.สถานะปัจจุบัน === 'ถึงแล้ว').length;
+            const pending = trackingData.filter(p => p.สถานะปัจจุบัน === 'รออนุมัติผู้รับ').length;
+
+            document.getElementById('totalPackages').textContent = total;
+            document.getElementById('inTransitPackages').textContent = inTransit;
+            document.getElementById('deliveredPackages').textContent = delivered;
+            document.getElementById('pendingPackages').textContent = pending;
+
+            // Update table
+            const tableBody = document.getElementById('trackingTableBody');
+            tableBody.innerHTML = trackingData.map(pkg => `
+                <tr>
+                    <td>${pkg.Tracking_Number}</td>
+                    <td>${pkg.ผู้รับ}</td>
+                    <td><span class="status-badge status-${pkg.สถานะปัจจุบัน.replace(/\s+/g, '-')}">${pkg.สถานะปัจจุบัน}</span></td>
+                    <td>${pkg.ระยะทางเหลือ_km} km</td>
+                    <td>${pkg.Latitude}, ${pkg.Longitude}</td>
+                </tr>
+            `).join('');
+
+            // Generate map markers
+            generateMapMarkers();
+        }
+
+        function generateMapMarkers() {
+            // This will be used with Leaflet.js
+            const markers = trackingData.map(pkg => ({
+                lat: parseFloat(pkg.Latitude),
+                lon: parseFloat(pkg.Longitude),
+                title: pkg.Tracking_Number,
+                recipient: pkg.ผู้รับ,
+                status: pkg.สถานะปัจจุบัน,
+                distance: pkg.ระยะทางเหลือ_km
+            }));
+            return markers;
+        }
+
+        function startAutoRefresh() {
+            // Auto-refresh every 30 seconds
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+            
+            autoRefreshInterval = setInterval(() => {
+                loadTrackingData();
+                // Update map if it exists
+                if(window.map) {
+                    updateMapMarkers();
+                }
+            }, 30000); // 30 seconds
+        }
+
+        function stopAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+        }
+
+        // Load tracking data when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🔄 DOMContentLoaded - Starting to load tracking data...');
+            setTimeout(() => {
+                loadTrackingData();
+                startAutoRefresh();
+            }, 300);
+        });
+
+        // Initialize map when data is ready
+        window.addEventListener('load', function() {
+            console.log('🪟 window load event fired');
+            setTimeout(() => {
+                const mapContainer = document.getElementById('trackingMap');
+                if(mapContainer && trackingData.length > 0) {
+                    console.log('🗺️ Initializing map with', trackingData.length, 'data items');
+                    initMap();
+                } else {
+                    console.warn('⚠️ Map container not found or no data');
+                }
+            }, 500);
+        });
+    </script>
+
+    <!-- Leaflet.js for Map -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script>
+        let map;
+        let markers = [];
+        
+        function initMap() {
+            // ตรวจสอบว่า element มีอยู่
+            const mapElement = document.getElementById('trackingMap');
+            if (!mapElement) {
+                console.error('Map element not found');
+                return;
+            }
+
+            // ลบ map เดิมถ้ามี
+            if(map) {
+                map.remove();
+            }
+
+            // สร้าง map ใหม่ - Thailand center
+            map = L.map('trackingMap', {
+                center: [13.7563, 100.5018],
+                zoom: 6,
+                attributionControl: true
+            });
+
+            // เพิ่ม tile layer
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors',
+                maxZoom: 19,
+                minZoom: 5
+            }).addTo(map);
+
+            // เพิ่ม markers จากข้อมูล
+            addMarkersToMap();
+            
+            // Invalidate size เพื่อให้ map รีเซ็ต
+            setTimeout(() => {
+                map.invalidateSize();
+            }, 100);
+        }
+
+        function addMarkersToMap() {
+            if (!map) return;
+            
+            // ลบ markers เก่า
+            markers.forEach(marker => {
+                try {
+                    map.removeLayer(marker);
+                } catch(e) {}
+            });
+            markers = [];
+
+            // เพิ่ม markers ใหม่
+            if (trackingData && trackingData.length > 0) {
+                trackingData.forEach(pkg => {
+                    const lat = parseFloat(pkg.Latitude);
+                    const lon = parseFloat(pkg.Longitude);
+                    
+                    if (isNaN(lat) || isNaN(lon)) return;
+                    
+                    let color = '#ef4444'; // red - in transit
+                    if (pkg.สถานะปัจจุบัน === 'ถึงแล้ว') {
+                        color = '#10b981'; // green
+                    } else if (pkg.สถานะปัจจุบัน === 'รออนุมัติผู้รับ') {
+                        color = '#f59e0b'; // orange
+                    }
+
+                    const marker = L.circleMarker([lat, lon], {
+                        radius: 10,
+                        fillColor: color,
+                        color: '#fff',
+                        weight: 3,
+                        opacity: 1,
+                        fillOpacity: 0.85
+                    }).addTo(map);
+
+                    marker.bindPopup(`
+                        <div style="font-family: 'Kanit', sans-serif; padding: 5px;">
+                            <strong style="color: #2563eb;">${pkg.Tracking_Number}</strong><br>
+                            👤 ผู้รับ: ${pkg.ผู้รับ}<br>
+                            📍 สถานะ: <span style="color: ${color}; font-weight: bold;">${pkg.สถานะปัจจุบัน}</span><br>
+                            📏 ระยะเหลือ: ${pkg.ระยะทางเหลือ_km} km<br>
+                            🧭 Lat: ${lat.toFixed(4)}<br>
+                            🧭 Lon: ${lon.toFixed(4)}
+                        </div>
+                    `);
+
+                    markers.push(marker);
+                });
+            }
+        }
+
+        function updateMapMarkers() {
+            addMarkersToMap();
+            if(map) {
+                map.invalidateSize();
+            }
+        }
+
+        // Also try to init map when page shows
+        document.addEventListener('visibilitychange', function() {
+            if(document.visibilityState === 'visible' && map) {
+                setTimeout(() => {
+                    map.invalidateSize();
+                }, 100);
+            }
         });
     </script>
 
